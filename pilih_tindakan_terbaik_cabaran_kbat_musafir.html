@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pilih Tindakan Terbaik: Cabaran KBAT Musafir</title>
+    <!-- Muat turun Tailwind CSS untuk susun atur responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Muat turun Font Google mesra kanak-kanak & mudah dibaca -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Muat turun Tone.js untuk kesan bunyi dan muzik latar sintetik tanpa pautan luar -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* Gaya khusus tema Detektif Musafir Kartun 2D */
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef9c3 50%, #dcfce7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Corak peta latar belakang halus */
+        .map-bg {
+            background-image: radial-gradient(#38bdf8 1.5px, transparent 1.5px), radial-gradient(#4ade80 1.5px, #f8fafc 1.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+        }
+
+        /* Animasi peralihan halaman dan elemen */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.92) translateY(15px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7); }
+            50% { box-shadow: 0 0 0 12px rgba(250, 204, 21, 0); }
+        }
+
+        .animate-float {
+            animation: floatSlow 3.5s ease-in-out infinite;
+        }
+
+        .animate-pop {
+            animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Butang gaya permainan 3D kartun */
+        .btn-game {
+            transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+            border-bottom-width: 5px;
+        }
+
+        .btn-game:active:not(:disabled) {
+            transform: translateY(3px);
+            border-bottom-width: 2px;
+        }
+
+        .btn-option {
+            transition: all 0.2s ease;
+            border-width: 2px;
+            border-bottom-width: 5px;
+        }
+
+        .btn-option:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .btn-option.selected {
+            background-color: #dbeafe;
+            border-color: #2563eb;
+            color: #1e3a8a;
+        }
+
+        .btn-option.correct {
+            background-color: #dcfce7 !important;
+            border-color: #16a34a !important;
+            color: #14532d !important;
+        }
+
+        .btn-option.wrong {
+            background-color: #fee2e2 !important;
+            border-color: #dc2626 !important;
+            color: #7f1d1d !important;
+        }
+
+        /* Bar kemajuan beranimasi */
+        .progress-stripe {
+            background-image: linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.25) 25%,
+                transparent 25%,
+                transparent 50%,
+                rgba(255, 255, 255, 0.25) 50%,
+                rgba(255, 255, 255, 0.25) 75%,
+                transparent 75%,
+                transparent
+            );
+            background-size: 1rem 1rem;
+        }
+    </style>
+</head>
+<body class="map-bg text-slate-800 flex flex-col justify-between">
+
+    <!-- Bar Navigasi Atas & Kawalan Audio -->
+    <header class="w-full max-w-5xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between z-20">
+        <div class="flex items-center gap-2 bg-white/90 backdrop-blur-sm px-4 py-2 rounded-2xl shadow-sm border-2 border-sky-200">
+            <!-- Ikon Kaca Pembesar Detektif -->
+            <svg class="w-6 h-6 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <circle cx="11" cy="11" r="7" fill="#fef08a"/>
+                <path d="M20 20l-4.35-4.35" stroke-linecap="round"/>
+            </svg>
+            <span class="font-display font-bold text-sky-800 text-sm sm:text-base tracking-wide">PENDIDIKAN ISLAM TAHUN 5</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Butang Kawalan Muzik Latar -->
+            <button id="btn-bgm" onclick="toggleBGM()" title="Hidup/Matikan Muzik Latar" class="btn-game bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-400 px-3 py-2 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
+                <span id="bgm-icon">🎵</span>
+                <span class="hidden sm:inline" id="bgm-text">Muzik: Tutup</span>
+            </button>
+
+            <!-- Butang Kawalan Kesan Bunyi (SFX) -->
+            <button id="btn-sfx" onclick="toggleSFX()" title="Hidup/Matikan Kesan Bunyi" class="btn-game bg-sky-100 hover:bg-sky-200 text-sky-900 border-sky-400 px-3 py-2 rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm">
+                <span id="sfx-icon">🔊</span>
+                <span class="hidden sm:inline" id="sfx-text">Bunyi: Hidup</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Kontena Utama Aplikasi -->
+    <main class="flex-grow flex items-center justify-center px-4 py-4">
+        <div class="w-full max-w-4xl">
+
+            <!-- ========================================== -->
+            <!-- SKRIN 1: HALAMAN PEMBUKAAN                 -->
+            <!-- ========================================== -->
+            <section id="screen-start" class="bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border-4 border-sky-300 p-6 sm:p-10 text-center animate-pop relative overflow-hidden">
+                <!-- Lencana Dekoratif Sudut -->
+                <div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 border-2 border-emerald-300 px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wider mb-4 shadow-sm">
+                    <span>🧭</span> Misi Adab Menaiki Kenderaan • Tahap Cemerlang
+                </div>
+
+                <!-- Tajuk Besar & Subtajuk -->
+                <h1 class="text-3xl sm:text-5xl font-extrabold text-sky-900 tracking-tight mb-2 drop-shadow-sm">
+                    PILIH TINDAKAN TERBAIK!
+                </h1>
+                <h2 class="text-xl sm:text-2xl font-bold text-amber-600 mb-6 flex items-center justify-center gap-2">
+                    <span>🔍</span> Cabaran KBAT Musafir <span>🚌</span>
+                </h2>
+
+                <!-- Ilustrasi Kartun 2D: Dua Kanak-kanak Muslim dalam Suasana Pengembaraan -->
+                <div class="w-full max-w-xl mx-auto mb-6 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-100 rounded-3xl border-4 border-amber-300 p-4 shadow-inner relative overflow-hidden animate-float">
+                    <svg viewBox="0 0 600 240" class="w-full h-auto rounded-2xl">
+                        <!-- Awan & Matahari -->
+                        <circle cx="520" cy="45" r="26" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+                        <path d="M70 50 Q85 30 105 45 Q125 30 140 50 Q155 55 145 70 L65 70 Q55 55 70 50 Z" fill="#ffffff" opacity="0.9"/>
+                        <path d="M350 38 Q365 22 380 35 Q395 22 410 38 Q420 45 412 55 L345 55 Q338 45 350 38 Z" fill="#ffffff" opacity="0.85"/>
+
+                        <!-- Bukit & Jalan Raya -->
+                        <path d="M0 175 Q150 120 320 175 Q460 130 600 170 L600 240 L0 240 Z" fill="#86efac"/>
+                        <rect x="0" y="185" width="600" height="55" fill="#475569"/>
+                        <line x1="20" y1="212" x2="80" y2="212" stroke="#facc15" stroke-width="5" stroke-dasharray="25,20"/>
+                        <line x1="140" y1="212" x2="220" y2="212" stroke="#facc15" stroke-width="5" stroke-dasharray="25,20"/>
+                        <line x1="280" y1="212" x2="360" y2="212" stroke="#facc15" stroke-width="5" stroke-dasharray="25,20"/>
+                        <line x1="420" y1="212" x2="500" y2="212" stroke="#facc15" stroke-width="5" stroke-dasharray="25,20"/>
+
+                        <!-- Bas Pelancongan / Pengembaraan di Latar -->
+                        <g transform="translate(380, 95)">
+                            <rect x="0" y="15" width="175" height="75" rx="16" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+                            <rect x="0" y="55" width="175" height="16" fill="#facc15"/>
+                            <!-- Tingkap Bas -->
+                            <rect x="14" y="25" width="32" height="24" rx="5" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+                            <rect x="54" y="25" width="32" height="24" rx="5" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+                            <rect x="94" y="25" width="32" height="24" rx="5" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+                            <rect x="134" y="25" width="28" height="24" rx="5" fill="#e0f2fe" stroke="#0369a1" stroke-width="2"/>
+                            <!-- Tayar Bas -->
+                            <circle cx="38" cy="92" r="16" fill="#1e293b"/>
+                            <circle cx="38" cy="92" r="7" fill="#cbd5e1"/>
+                            <circle cx="138" cy="92" r="16" fill="#1e293b"/>
+                            <circle cx="138" cy="92" r="7" fill="#cbd5e1"/>
+                        </g>
+
+                        <!-- Watak 1: Kanak-kanak Lelaki Muslim (Detektif Musafir) -->
+                        <g transform="translate(110, 72)">
+                            <!-- Badan & Baju Melayu Moden / Jaket Pengembara -->
+                            <rect x="22" y="68" width="46" height="52" rx="12" fill="#2563eb" stroke="#1e3a8a" stroke-width="2.5"/>
+                            <rect x="37" y="68" width="16" height="52" fill="#fde047"/>
+                            <!-- Kaki & Kasut -->
+                            <rect x="27" y="118" width="14" height="26" rx="5" fill="#1e293b"/>
+                            <rect x="49" y="118" width="14" height="26" rx="5" fill="#1e293b"/>
+                            <ellipse cx="34" cy="145" rx="10" ry="5" fill="#f97316"/>
+                            <ellipse cx="56" cy="145" rx="10" ry="5" fill="#f97316"/>
+                            <!-- Kepala & Wajah -->
+                            <circle cx="45" cy="42" r="25" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/>
+                            <!-- Songkok -->
+                            <path d="M23 26 Q45 16 67 26 L65 10 Q45 4 25 10 Z" fill="#1e293b"/>
+                            <!-- Mata & Senyuman -->
+                            <circle cx="37" cy="40" r="3" fill="#1e293b"/>
+                            <circle cx="53" cy="40" r="3" fill="#1e293b"/>
+                            <path d="M38 50 Q45 57 52 50" fill="none" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/>
+                            <!-- Kaca Pembesar di Tangan -->
+                            <line x1="72" y1="88" x2="92" y2="68" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+                            <circle cx="98" cy="62" r="14" fill="#bae6fd" stroke="#f59e0b" stroke-width="4"/>
+                        </g>
+
+                        <!-- Watak 2: Kanak-kanak Perempuan Muslim Bertudung -->
+                        <g transform="translate(225, 76)">
+                            <!-- Tudung Labuh Sopan Pastel -->
+                            <path d="M18 42 Q18 12 45 12 Q72 12 72 42 L78 96 Q45 106 12 96 Z" fill="#f472b6" stroke="#be185d" stroke-width="2.5"/>
+                            <!-- Baju Kurung Moden -->
+                            <rect x="24" y="84" width="42" height="38" rx="8" fill="#a855f7" stroke="#6b21a8" stroke-width="2"/>
+                            <!-- Kaki & Kasut -->
+                            <rect x="29" y="120" width="12" height="22" rx="4" fill="#334155"/>
+                            <rect x="49" y="120" width="12" height="22" rx="4" fill="#334155"/>
+                            <ellipse cx="35" cy="142" rx="9" ry="5" fill="#ec4899"/>
+                            <ellipse cx="55" cy="142" rx="9" ry="5" fill="#ec4899"/>
+                            <!-- Wajah -->
+                            <circle cx="45" cy="42" r="21" fill="#fed7aa" stroke="#9a3412" stroke-width="1.8"/>
+                            <!-- Mata & Senyuman -->
+                            <circle cx="38" cy="40" r="2.8" fill="#1e293b"/>
+                            <circle cx="52" cy="40" r="2.8" fill="#1e293b"/>
+                            <path d="M39 49 Q45 55 51 49" fill="none" stroke="#9a3412" stroke-width="2.3" stroke-linecap="round"/>
+                            <!-- Peta Perjalanan di Tangan -->
+                            <polygon points="58,78 88,70 92,98 62,106" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+                            <path d="M65 86 Q75 82 84 92" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="3,2"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- Penerangan Misi Ringkas -->
+                <p class="text-slate-700 text-base sm:text-lg max-w-2xl mx-auto mb-6 leading-relaxed font-medium">
+                    Sertai <strong>Ammar</strong> dan <strong>Aisyah</strong> mengembara menaiki kereta dan bas! Analisis <strong>10 situasi sebenar</strong> yang mencabar minda dan pilih tindakan yang <strong>PALING tepat</strong> berpandukan <strong>8 Adab Menaiki Kenderaan</strong>.
+                </p>
+
+                <!-- Butang Mulakan Cabaran -->
+                <button onclick="startQuiz()" style="animation: pulseGlow 2s infinite;" class="btn-game bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-700 font-display font-bold text-xl sm:text-2xl px-8 py-4 rounded-2xl shadow-lg inline-flex items-center gap-3 cursor-pointer">
+                    <span>🚀</span>
+                    <span>MULAKAN CABARAN</span>
+                </button>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SKRIN 2: PAPARAN SOALAN KUIZ               -->
+            <!-- ========================================== -->
+            <section id="screen-quiz" class="hidden bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border-4 border-sky-300 p-5 sm:p-8 animate-pop">
+                <!-- Bar Atas Kemajuan & Markah -->
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-2">
+                        <span id="q-badge" class="bg-sky-600 text-white font-display font-bold px-4 py-1.5 rounded-xl text-sm sm:text-base shadow-sm">
+                            Soalan 1 / 10
+                        </span>
+                        <span id="q-type-badge" class="bg-amber-100 text-amber-800 border border-amber-300 font-bold px-3 py-1 rounded-xl text-xs sm:text-sm">
+                            Pilihan Tunggal
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-emerald-50 border-2 border-emerald-200 px-3.5 py-1 rounded-xl">
+                        <span class="text-lg">🏅</span>
+                        <span class="font-display font-bold text-emerald-800 text-sm sm:text-base">
+                            Markah: <span id="live-score">0</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Bar Kemajuan Visual -->
+                <div class="w-full h-4 bg-slate-200 rounded-full overflow-hidden mb-6 border border-slate-300">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-sky-500 via-emerald-400 to-amber-400 progress-stripe transition-all duration-500 rounded-full" style="width: 10%;"></div>
+                </div>
+
+                <!-- Kontena Situasi (Ilustrasi 2D + Teks Situasi) -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center mb-6 bg-sky-50/80 p-4 sm:p-5 rounded-2xl border-2 border-sky-200">
+                    <!-- Kotak Ilustrasi Situasi Kartun 2D -->
+                    <div id="q-illustration" class="lg:col-span-5 w-full bg-white rounded-2xl border-2 border-sky-200 p-2 shadow-sm flex items-center justify-center overflow-hidden">
+                        <!-- SVG dinamik dijana melalui JavaScript -->
+                    </div>
+
+                    <!-- Kotak Teks Situasi & Arahan -->
+                    <div class="lg:col-span-7 flex flex-col justify-center">
+                        <div class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-700 mb-1.5">
+                            <span>🔎</span> Fail Kes Detektif Musafir #<span id="case-num">01</span>
+                        </div>
+                        <p id="q-situation" class="text-slate-800 text-base sm:text-lg font-semibold leading-relaxed mb-3">
+                            <!-- Situasi soalan -->
+                        </p>
+                        <div class="bg-amber-100/90 border-l-4 border-amber-500 px-3.5 py-2 rounded-r-xl">
+                            <p id="q-question" class="text-amber-950 font-bold text-sm sm:text-base">
+                                <!-- Soalan KBAT -->
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Senarai Pilihan Jawapan Interaktif -->
+                <div id="options-container" class="space-y-3 mb-6">
+                    <!-- Butang jawapan dijana secara dinamik & rawak -->
+                </div>
+
+                <!-- Butang Hantar Jawapan -->
+                <div id="submit-area" class="flex justify-end">
+                    <button id="btn-submit" onclick="submitAnswer()" disabled class="btn-game bg-sky-500 hover:bg-sky-600 disabled:bg-slate-300 disabled:border-slate-400 disabled:text-slate-500 disabled:cursor-not-allowed text-white border-sky-700 font-display font-bold text-lg px-7 py-3 rounded-2xl shadow-md flex items-center gap-2 cursor-pointer">
+                        <span>✅</span>
+                        <span>Hantar Tindakan</span>
+                    </button>
+                </div>
+
+                <!-- Kotak Maklum Balas Segera (Tersembunyi sehingga murid hantar jawapan) -->
+                <div id="feedback-box" class="hidden mt-6 rounded-2xl p-5 border-3 animate-pop">
+                    <div class="flex items-start gap-3">
+                        <div id="feedback-icon" class="text-3xl sm:text-4xl mt-0.5">💡</div>
+                        <div class="flex-grow">
+                            <h3 id="feedback-title" class="font-display font-bold text-lg sm:text-xl mb-1">
+                                <!-- Status Jawapan -->
+                            </h3>
+                            <p id="feedback-text" class="text-sm sm:text-base leading-relaxed mb-3 font-medium">
+                                <!-- Penerangan KBAT -->
+                            </p>
+                            <div class="bg-white/80 rounded-xl p-3 border border-current/20 text-xs sm:text-sm font-bold flex items-center gap-2">
+                                <span>📌</span>
+                                <span id="feedback-adab">Adab Berkaitan: ...</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5 flex justify-end">
+                        <button id="btn-next" onclick="nextQuestion()" class="btn-game bg-amber-400 hover:bg-amber-500 text-amber-950 border-amber-600 font-display font-bold text-base sm:text-lg px-6 py-3 rounded-2xl shadow-md flex items-center gap-2 cursor-pointer">
+                            <span id="btn-next-text">Seterusnya</span>
+                            <span>➡️</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SKRIN 3: HALAMAN KEPUTUSAN & LENCANA       -->
+            <!-- ========================================== -->
+            <section id="screen-result" class="hidden bg-white/95 backdrop-blur-md rounded-3xl shadow-xl border-4 border-amber-300 p-6 sm:p-10 text-center animate-pop">
+                <div class="inline-block bg-amber-100 text-amber-800 border-2 border-amber-300 px-4 py-1 rounded-full text-xs sm:text-sm font-extrabold uppercase tracking-wider mb-3">
+                    Laporan Misi Tamat
+                </div>
+
+                <!-- Lencana Pencapaian SVG -->
+                <div id="result-badge-svg" class="w-32 h-32 mx-auto mb-3 animate-float">
+                    <!-- Lencana dinamik -->
+                </div>
+
+                <!-- Gelaran Detektif Musafir -->
+                <h2 id="result-rank" class="text-2xl sm:text-4xl font-display font-extrabold text-sky-900 mb-2">
+                    Detektif Musafir Hebat
+                </h2>
+
+                <!-- Paparan Markah & Peratus -->
+                <div class="flex justify-center gap-4 my-5">
+                    <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl px-6 py-3">
+                        <div class="text-xs font-bold text-sky-600 uppercase">Markah</div>
+                        <div id="result-score" class="text-2xl sm:text-3xl font-display font-extrabold text-sky-900">10 / 10</div>
+                    </div>
+                    <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl px-6 py-3">
+                        <div class="text-xs font-bold text-emerald-600 uppercase">Peratus</div>
+                        <div id="result-percent" class="text-2xl sm:text-3xl font-display font-extrabold text-emerald-700">100%</div>
+                    </div>
+                </div>
+
+                <!-- Mesej Galakan Positif -->
+                <p id="result-message" class="text-slate-700 text-base sm:text-lg max-w-xl mx-auto mb-6 font-semibold leading-relaxed">
+                    Tahniah! Anda berjaya mengaplikasikan kesemua 8 adab menaiki kenderaan dengan sangat bijaksana!
+                </p>
+
+                <!-- Butang Tindakan Akhir -->
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="restartQuiz()" class="btn-game bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-700 font-display font-bold text-lg px-7 py-3.5 rounded-2xl shadow-md flex items-center gap-2 cursor-pointer">
+                        <span>🔄</span>
+                        <span>CUBA LAGI</span>
+                    </button>
+
+                    <button onclick="toggleReview()" class="btn-game bg-sky-500 hover:bg-sky-600 text-white border-sky-700 font-display font-bold text-lg px-7 py-3.5 rounded-2xl shadow-md flex items-center gap-2 cursor-pointer">
+                        <span>📋</span>
+                        <span>SEMAK JAWAPAN</span>
+                    </button>
+                </div>
+
+                <!-- Seksyen Semakan Jawapan Terperinci -->
+                <div id="review-container" class="hidden mt-8 text-left border-t-2 border-slate-200 pt-6 space-y-4">
+                    <h3 class="font-display font-bold text-xl text-slate-800 flex items-center gap-2">
+                        <span>📖</span> Semakan Lengkap Jawapan & Adab
+                    </h3>
+                    <div id="review-list" class="space-y-4">
+                        <!-- Senarai semakan dijana oleh JS -->
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Pengaki Halaman -->
+    <footer class="w-full text-center py-3 text-xs sm:text-sm text-slate-600 font-semibold">
+        Modul Interaktif Pendidikan Islam Tahun 5 • Adab Menaiki Kenderaan (KBAT)
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- LOGIK JAVASCRIPT, DATA SOALAN & AUDIO      -->
+    <!-- ========================================== -->
+    <script>
+        // ==========================================
+        // 1. PANGKALAN DATA 10 SOALAN KBAT MUSAFIR
+        // Merangkumi kesemua 8 adab menaiki kenderaan:
+        // 1. Merancang perjalanan terlebih dahulu
+        // 2. Membaca basmalah ketika menaiki kenderaan
+        // 3. Memulakan langkah dengan kaki kanan
+        // 4. Membaca doa menaiki kenderaan
+        // 5. Berdisiplin dan berhati-hati sepanjang perjalanan
+        // 6. Memberikan keutamaan kepada golongan yang memerlukan
+        // 7. Menjaga kebersihan dan tidak merosakkan kenderaan awam
+        // 8. Tidak berebut-rebut ketika menaiki kenderaan
+        // ==========================================
+        const quizData = [
+            {
+                id: 1,
+                type: 'single',
+                typeLabel: 'Pilihan Tunggal',
+                scene: 'planning',
+                adabCovered: 'Adab 1: Merancang perjalanan terlebih dahulu',
+                situation: 'Keluarga Ammar ingin pulang ke kampung di Kelantan pada musim cuti sekolah. Ayah mendapati trafik di lebuh raya dijangka sangat sesak dan cuaca diramalkan hujan lebat pada waktu petang.',
+                question: 'Sebagai anak yang bijak membantu ayah, apakah cadangan tindakan PALING tepat sebelum memulakan musafir tersebut?',
+                options: [
+                    { text: 'Menyemak aplikasi trafik dan ramalan cuaca, memastikan kereta diservis lebih awal, serta bertolak pada waktu pagi yang sesuai.', isCorrect: true },
+                    { text: 'Terus bertolak serta-merta tanpa memeriksa keadaan tayar kereta supaya dapat mendahului kenderaan lain di lebuh raya.', isCorrect: false },
+                    { text: 'Membawa bekalan makanan yang banyak sahaja di dalam kereta tanpa perlu memikirkan laluan alternatif atau waktu bertolak.', isCorrect: false },
+                    { text: 'Menunggu sehingga jalan raya benar-benar lengang pada lewat tengah malam walaupun ayah dalam keadaan sangat mengantuk.', isCorrect: false }
+                ],
+                explanation: 'Merancang perjalanan terlebih dahulu merangkumi pemeriksaan keselamatan kenderaan, menyemak cuaca dan laluan, serta memilih waktu bertolak yang selamat agar musafir diberkati dan lancar.'
+            },
+            {
+                id: 2,
+                type: 'single',
+                typeLabel: 'Pilihan Tunggal',
+                scene: 'boarding_bus',
+                adabCovered: 'Adab 2 & 3: Membaca basmalah & memulakan langkah kaki kanan',
+                situation: 'Aisyah tiba di perhentian bas sekolah. Apabila pintu bas terbuka, rakan-rakannya di belakang mula menolak kerana mahu cepat mendapatkan tempat duduk di tepi tingkap.',
+                question: 'Bagaimanakah cara Aisyah menaiki tangga bas tersebut agar menepati sunnah dan adab musafir yang sempurna?',
+                options: [
+                    { text: 'Beratur dengan tenang, membaca "Bismillahirrahmanirrahim", dan melangkah naik menggunakan kaki kanan terlebih dahulu.', isCorrect: true },
+                    { text: 'Segera melompat naik menggunakan kaki kiri sambil membaca doa makan supaya tidak ketinggalan tempat duduk.', isCorrect: false },
+                    { text: 'Membiarkan semua orang naik dahulu sambil berbual kosong di tangga bas sehingga melambatkan pemandu bas.', isCorrect: false },
+                    { text: 'Melangkah naik dengan kaki kanan secara tergesa-gesa sambil menolak bahu rakan di hadapan supaya cepat masuk.', isCorrect: false }
+                ],
+                explanation: 'Memulakan setiap perbuatan baik dengan bacaan Basmalah dan melangkah menggunakan kaki kanan ketika menaiki kenderaan mendatangkan keberkatan serta ketenangan.'
+            },
+            {
+                id: 3,
+                type: 'single',
+                typeLabel: 'Pilihan Tunggal',
+                scene: 'doa_car',
+                adabCovered: 'Adab 4: Membaca doa menaiki kenderaan',
+                situation: 'Setelah duduk di dalam kereta dan memakai tali pinggang keledar, ayah Ammar menghidupkan enjin. Ammar teringat bahawa adiknya yang berumur 6 tahun belum menghafal doa menaiki kenderaan.',
+                question: 'Apakah tindakan terbaik yang patut dilakukan oleh Ammar pada ketika itu?',
+                options: [
+                    { text: 'Mengajak adiknya menadah tangan dan membimbingnya membaca doa menaiki kenderaan bersama-sama sebelum kereta bergerak.', isCorrect: true },
+                    { text: 'Terus memakai fon kepala dan mendengar nasyid kerana menganggap doa ayah sebagai ketua keluarga sudah memadai.', isCorrect: false },
+                    { text: 'Memarahi adiknya kerana masih belum menghafal doa tersebut walaupun sudah diajar berkali-kali di rumah.', isCorrect: false },
+                    { text: 'Menunggu sehingga kereta tiba di destinasi barulah membaca doa menaiki kenderaan sebagai tanda kesyukuran.', isCorrect: false }
+                ],
+                explanation: 'Membaca doa menaiki kenderaan ("Subhanallazi sakhkhara lana haza...") sebelum memulakan perjalanan adalah tanda pergantungan kepada Allah SWT untuk keselamatan semua penumpang.'
+            },
+            {
+                id: 4,
+                type: 'multiple',
+                typeLabel: 'Aneka Pilihan (Pilih SEMUA yang betul)',
+                scene: 'priority_bus',
+                adabCovered: 'Adab 6 & 8: Mengutamakan golongan memerlukan & tidak berebut-rebut',
+                situation: 'Anda berada di dalam bas awam yang penuh sesak. Di perhentian berikutnya, seorang warga emas bertongkat dan seorang ibu yang mendukung bayi menaiki bas tersebut dengan berhati-hati.',
+                question: 'Pilih SEMUA tindakan beradab yang wajar anda dan rakan anda lakukan dalam situasi ini:',
+                options: [
+                    { text: 'Segera bangun dan mempelawa warga emas serta ibu yang mendukung bayi itu duduk di kerusi anda dengan sopan.', isCorrect: true },
+                    { text: 'Membantu memegang barang keperluan warga emas tersebut sehingga beliau duduk dengan selesa dan selamat.', isCorrect: true },
+                    { text: 'Berpura-pura tidur lena sambil memandang ke luar tingkap supaya tidak berasa bersalah kerana terus duduk.', isCorrect: false },
+                    { text: 'Menyuruh warga emas itu berjalan ke bahagian belakang bas yang sempit walaupun tempat duduk hadapan lebih selamat.', isCorrect: false }
+                ],
+                explanation: 'Islam mengajar kita menghormati orang tua dan mengutamakan golongan yang uzur, wanita hamil, serta ibu membawa anak kecil dengan memberikan tempat duduk dan bantuan yang ikhlas.'
+            },
+            {
+                id: 5,
+                type: 'single',
+                typeLabel: 'Pilihan Tunggal',
+                scene: 'discipline_car',
+                adabCovered: 'Adab 5: Berdisiplin dan berhati-hati sepanjang perjalanan',
+                situation: 'Semasa dalam perjalanan pulang dari rombongan sekolah, rakan di sebelah anda membuka tingkap bas dan ingin mengeluarkan tangan serta kepalanya untuk melambai ke arah kereta di sebelah.',
+                question: 'Mengapakah anda perlu segera menegur perbuatan rakan anda itu dengan cara yang berhemah?',
+                options: [
+                    { text: 'Perbuatan itu melanggar disiplin keselamatan jalan raya dan boleh menyebabkan kecederaan serius jika bergesel dengan kenderaan lain.', isCorrect: true },
+                    { text: 'Angin kuat dari luar tingkap bas akan merosakkan gaya rambut rakan anda sebelum tiba di sekolah.', isCorrect: false },
+                    { text: 'Pemandu kereta di sebelah mungkin akan berasa cemburu melihat murid-murid menaiki bas rombongan yang besar.', isCorrect: false },
+                    { text: 'Perbuatan melambai tangan hanya dibenarkan apabila bas berhenti di kawasan rehat dan rawat sahaja.', isCorrect: false }
+                ],
+                explanation: 'Berdisiplin sepanjang perjalanan termasuklah tidak mengeluarkan anggota badan dari tingkap, memakai tali pinggang keledar, dan tidak mengganggu tumpuan pemandu.'
+            },
+            {
+                id: 6,
+                type: 'multiple',
+                typeLabel: 'Aneka Pilihan (Pilih SEMUA yang betul)',
+                scene: 'cleanliness_bus',
+                adabCovered: 'Adab 7: Menjaga kebersihan dan tidak merosakkan kenderaan awam',
+                situation: 'Selepas makan roti dan minum air kotak di dalam bas ekspres, anda ternampak seorang penumpang lain menyelitkan pembalut plastik di celah kusyen dan menconteng penyandar kerusi hadapan.',
+                question: 'Pilih SEMUA tindakan bertanggungjawab yang mencerminkan adab menjaga kebersihan dan harta awam:',
+                options: [
+                    { text: 'Menyimpan sampah makanan anda sendiri di dalam beg plastik kecil sehingga berjumpa tong sampah di perhentian.', isCorrect: true },
+                    { text: 'Menegur penumpang tersebut secara sopan agar tidak merosakkan kerusi bas kerana ia kemudahan milik bersama.', isCorrect: true },
+                    { text: 'Membiarkan sahaja sampah bersepah di lantai bas kerana tugas pembersihan adalah tanggungjawab pekerja syarikat bas.', isCorrect: false },
+                    { text: 'Turut sama mengoyakkan sarung kusyen yang sudah sedikit terkoyak supaya kelihatan sekata.', isCorrect: false }
+                ],
+                explanation: 'Kenderaan awam adalah amanah bersama. Menjaga kebersihan dan tidak melakukan vandalisme mencerminkan akhlak mulia seorang Muslim.'
+            },
+            {
+                id: 7,
+                type: 'statement',
+                typeLabel: 'Penilaian Pernyataan Situasi',
+                scene: 'crowded_gate',
+                adabCovered: 'Adab 8: Tidak berebut-rebut ketika menaiki kenderaan',
+                situation: 'Hujan mulai turun renyai-renyai ketika bas transit tiba di terminal. Penumpang berpusu-pusu merempuh pintu bas. Aisyah memilih untuk berdiri di tepi garisan kuning, beratur mengikut giliran, dan memberi laluan kepada penumpang yang ingin turun terlebih dahulu.',
+                question: 'Nilaikan tindakan Aisyah dalam situasi mendesak tersebut:',
+                options: [
+                    { text: 'TINDAKAN TEPAT: Memberi laluan kepada penumpang turun dahulu dan beratur mengelakkan kemalangan serta melancarkan pergerakan semua orang.', isCorrect: true },
+                    { text: 'TINDAKAN KURANG SESUAI: Dalam keadaan hujan, penumpang patut berebut naik dahulu supaya pakaian tidak basah.', isCorrect: false },
+                    { text: 'TINDAKAN KURANG SESUAI: Aisyah sepatutnya menahan pintu bas dengan begnya supaya pemandu tidak menutup pintu.', isCorrect: false },
+                    { text: 'TINDAKAN TEPAT: Aisyah beratur semata-mata kerana takut dimarahi oleh pengawal keselamatan terminal.', isCorrect: false }
+                ],
+                explanation: 'Tidak berebut-rebut ketika menaiki kenderaan—terutamanya ketika cuaca hujan atau sesak—menjaga maruah diri, mengelakkan kecederaan, dan mempercepatkan urusan naik turun penumpang.'
+            },
+            {
+                id: 8,
+                type: 'multiple',
+                typeLabel: 'Aneka Pilihan (Pilih SEMUA yang betul)',
+                scene: 'combined_adab',
+                adabCovered: 'Gabungan Adab 1, 4 & 5: Perancangan, Doa & Disiplin',
+                situation: 'Ayah anda sedang memandu kereta pada waktu malam dalam perjalanan jauh. Anda menyedari ayah mula menguap beberapa kali dan kelihatan agak letih.',
+                question: 'Sebagai musafir yang prihatin, pilih SEMUA tindakan KBAT yang paling wajar anda lakukan:',
+                options: [
+                    { text: 'Mencadangkan ayah berhenti berehat sebentar di Kawasan Rehat dan Rawat (R&R) terdekat untuk menyegarkan badan.', isCorrect: true },
+                    { text: 'Berbual dengan nada tenang atau mengajak berzikir bagi membantu ayah kekal fokus tanpa mengganggu pemanduan.', isCorrect: true },
+                    { text: 'Memasang lampu dalam kereta dengan terang dan bermain permainan bising bersama adik agar ayah terjaga.', isCorrect: false },
+                    { text: 'Meminta ayah memandu lebih laju supaya cepat sampai ke rumah sebelum ayah tertidur.', isCorrect: false }
+                ],
+                explanation: 'Berdisiplin dan berhati-hati termasuk menjaga keselamatan pemandu. Berhenti rehat apabila mengantuk adalah langkah bijak dalam pengurusan perjalanan yang selamat.'
+            },
+            {
+                id: 9,
+                type: 'statement',
+                typeLabel: 'Penilaian Pernyataan Situasi',
+                scene: 'boarding_car',
+                adabCovered: 'Adab 2, 3 & 4: Basmalah, Kaki Kanan & Doa Menaiki Kenderaan',
+                situation: 'Ammar melangkah masuk ke dalam kereta dengan kaki kanan sambil membaca Basmalah. Namun, sebaik sahaja duduk, dia terus bermain telefon pintar sepanjang perjalanan tanpa membaca doa menaiki kenderaan dan tidak memakai tali pinggang keledar.',
+                question: 'Apakah penilaian paling tepat terhadap amalan adab musafir Ammar?',
+                options: [
+                    { text: 'BELUM SEMPURNA: Ammar hanya mengamalkan adab permulaan, tetapi mengabaikan doa memohon perlindungan Allah serta aspek keselamatan diri.', isCorrect: true },
+                    { text: 'SUDAH SEMPURNA: Membaca Basmalah dan melangkah kaki kanan sudah mencukupi untuk menggantikan semua adab lain.', isCorrect: false },
+                    { text: 'BELUM SEMPURNA: Ammar sepatutnya melangkah menggunakan kaki kiri dahulu apabila menaiki kereta persendirian.', isCorrect: false },
+                    { text: 'SUDAH SEMPURNA: Tali pinggang keledar hanya wajib dipakai oleh pemandu dan penumpang di bahagian hadapan sahaja.', isCorrect: false }
+                ],
+                explanation: 'Adab menaiki kenderaan saling melengkapi antara amalan rohani (Basmalah dan doa) dengan ikhtiar fizikal (memakai tali pinggang keledar dan berdisiplin).'
+            },
+            {
+                id: 10,
+                type: 'single',
+                typeLabel: 'Pilihan Tunggal (Cabaran Akhir)',
+                scene: 'master_challenge',
+                adabCovered: 'Sintesis Kesemua 8 Adab Menaiki Kenderaan',
+                situation: 'Anda dilantik sebagai ketua kumpulan rombongan murid Tahun 5 ke Muzium Negara menaiki bas. Setibanya bas di sekolah, murid-murid kelihatan sangat teruja dan mula berkumpul beramai-ramai di pintu bas.',
+                question: 'Susun urutan tindakan kepimpinan PALING tepat yang perlu anda arahkan kepada rakan-rakan anda:',
+                options: [
+                    { text: 'Memastikan barisan teratur tanpa berebut, mengingatkan bacaan Basmalah, naik dengan kaki kanan, duduk memakai tali pinggang keledar, dan mengetuai bacaan doa menaiki kenderaan.', isCorrect: true },
+                    { text: 'Menyuruh semua murid berlari masuk supaya cepat duduk, kemudian baru beratur di dalam bas untuk membaca doa secara bergilir-gilir.', isCorrect: false },
+                    { text: 'Meminta pemandu bas membunyikan hon dengan kuat supaya murid-murid terkejut dan terus masuk ke dalam bas dengan pantas.', isCorrect: false },
+                    { text: 'Membaca doa menaiki kenderaan di luar bas sebelum pintu dibuka, kemudian membenarkan murid berebut memilih tempat duduk masing-masing.', isCorrect: false }
+                ],
+                explanation: 'Tahniah! Urutan yang teratur—tidak berebut, membaca Basmalah, melangkah kaki kanan, menjaga disiplin keselamatan, dan membaca doa—melengkapkan kesempurnaan adab musafir!'
+            }
+        ];
+
+        // ==========================================
+        // 2. PEMBOLEHUBAH KEADAAN KUIZ
+        // ==========================================
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let shuffledQuestions = [];
+        let userHistory = []; // Menyimpan rekod jawapan untuk halaman semakan
+        let selectedIndices = []; // Indeks pilihan yang dipilih murid pada soalan semasa
+        let currentOptions = []; // Pilihan yang telah diacak untuk soalan semasa
+
+        // ==========================================
+        // 3. SISTEM AUDIO SINTETIK (TONE.JS)
+        // ==========================================
+        let sfxEnabled = true;
+        let bgmEnabled = false;
+        let bgmLoop = null;
+        let synthSFX = null;
+        let synthBGM = null;
+
+        function initAudio() {
+            if (!synthSFX) {
+                synthSFX = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: "triangle" },
+                    envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.4 }
+                }).toDestination();
+                synthSFX.volume.value = -6;
+            }
+            if (!synthBGM) {
+                synthBGM = new Tone.Synth({
+                    oscillator: { type: "sine" },
+                    envelope: { attack: 0.05, decay: 0.2, sustain: 0.2, release: 0.5 }
+                }).toDestination();
+                synthBGM.volume.value = -18;
+
+                // Melodi ceria pengembaraan kanak-kanak
+                const melody = [
+                    "C4", "E4", "G4", "E4",
+                    "A4", "G4", "E4", "D4",
+                    "C4", "E4", "G4", "A4",
+                    "G4", "E4", "D4", "C4"
+                ];
+                let step = 0;
+                bgmLoop = new Tone.Loop((time) => {
+                    if (bgmEnabled) {
+                        synthBGM.triggerAttackRelease(melody[step % melody.length], "8n", time);
+                        step++;
+                    }
+                }, "4n");
+            }
+        }
+
+        function playSound(type) {
+            if (!sfxEnabled) return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                initAudio();
+
+                const now = Tone.now();
+                if (type === 'click') {
+                    synthSFX.triggerAttackRelease("G5", "32n", now);
+                } else if (type === 'correct') {
+                    synthSFX.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                    synthSFX.triggerAttackRelease(["C6"], "8n", now + 0.15);
+                } else if (type === 'wrong') {
+                    synthSFX.triggerAttackRelease(["E4", "Bb3"], "8n", now);
+                    synthSFX.triggerAttackRelease(["D4", "Ab3"], "4n", now + 0.18);
+                } else if (type === 'finish') {
+                    synthSFX.triggerAttackRelease("C5", "16n", now);
+                    synthSFX.triggerAttackRelease("E5", "16n", now + 0.12);
+                    synthSFX.triggerAttackRelease("G5", "16n", now + 0.24);
+                    synthSFX.triggerAttackRelease(["C5", "E5", "G5", "C6"], "2n", now + 0.36);
+                }
+            } catch (e) {
+                console.warn("Audio belum diaktifkan:", e);
+            }
+        }
+
+        function toggleSFX() {
+            sfxEnabled = !sfxEnabled;
+            document.getElementById('sfx-icon').textContent = sfxEnabled ? '🔊' : '🔇';
+            document.getElementById('sfx-text').textContent = sfxEnabled ? 'Bunyi: Hidup' : 'Bunyi: Tutup';
+            if (sfxEnabled) playSound('click');
+        }
+
+        async function toggleBGM() {
+            await Tone.start();
+            initAudio();
+            bgmEnabled = !bgmEnabled;
+            document.getElementById('bgm-icon').textContent = bgmEnabled ? '🎶' : '🎵';
+            document.getElementById('bgm-text').textContent = bgmEnabled ? 'Muzik: Hidup' : 'Muzik: Tutup';
+
+            if (bgmEnabled) {
+                Tone.Transport.bpm.value = 115;
+                bgmLoop.start(0);
+                Tone.Transport.start();
+            } else {
+                bgmLoop.stop();
+            }
+        }
+
+        // ==========================================
+        // 4. PENJANA ILUSTRASI KARTUN 2D SITUASI
+        // ==========================================
+        function getIllustrationSVG(scene) {
+            const illustrations = {
+                planning: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#e0f2fe"/>
+                        <rect x="25" y="120" width="250" height="45" rx="8" fill="#d97706"/>
+                        <!-- Peta & Tablet Perancangan -->
+                        <polygon points="50,65 145,50 155,115 45,125" fill="#fef9c3" stroke="#ca8a04" stroke-width="2.5"/>
+                        <path d="M62 85 Q95 70 135 95" fill="none" stroke="#ef4444" stroke-width="3" stroke-dasharray="5,4"/>
+                        <circle cx="62" cy="85" r="5" fill="#2563eb"/>
+                        <circle cx="135" cy="95" r="6" fill="#16a34a"/>
+                        <!-- Awan Hujan & Jam -->
+                        <circle cx="220" cy="48" r="22" fill="#ffffff" stroke="#0284c7" stroke-width="3"/>
+                        <line x1="220" y1="48" x2="220" y2="34" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+                        <line x1="220" y1="48" x2="231" y2="48" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>
+                        <!-- Kereta Sedang Diperiksa -->
+                        <rect x="175" y="92" width="95" height="32" rx="10" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2"/>
+                        <circle cx="195" cy="126" r="10" fill="#1e293b"/>
+                        <circle cx="250" cy="126" r="10" fill="#1e293b"/>
+                    </svg>`,
+                boarding_bus: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#dcfce7"/>
+                        <rect x="0" y="140" width="300" height="40" fill="#64748b"/>
+                        <!-- Pintu Bas -->
+                        <rect x="155" y="25" width="125" height="125" rx="14" fill="#38bdf8" stroke="#0369a1" stroke-width="3"/>
+                        <rect x="175" y="48" width="52" height="95" rx="6" fill="#1e293b"/>
+                        <rect x="180" y="115" width="42" height="10" fill="#facc15"/>
+                        <rect x="180" y="130" width="42" height="10" fill="#facc15"/>
+                        <!-- Tapak Kaki Kanan Bersinar -->
+                        <ellipse cx="145" cy="138" rx="14" ry="8" fill="#fde047" stroke="#eab308" stroke-width="2"/>
+                        <text x="115" y="112" font-size="12" font-weight="bold" fill="#0369a1">Kaki Kanan ➡️</text>
+                        <!-- Watak Murid Sopan -->
+                        <circle cx="95" cy="65" r="18" fill="#fed7aa" stroke="#9a3412" stroke-width="2"/>
+                        <path d="M75 65 Q75 42 95 42 Q115 42 115 65 L120 105 Q95 112 70 105 Z" fill="#f472b6"/>
+                        <circle cx="95" cy="65" r="14" fill="#fed7aa"/>
+                        <circle cx="90" cy="63" r="2" fill="#1e293b"/>
+                        <circle cx="100" cy="63" r="2" fill="#1e293b"/>
+                        <path d="M91 70 Q95 74 99 70" fill="none" stroke="#9a3412" stroke-width="2"/>
+                    </svg>`,
+                doa_car: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#fef9c3"/>
+                        <!-- Bahagian Dalam Kereta -->
+                        <rect x="20" y="20" width="260" height="140" rx="20" fill="#e2e8f0" stroke="#475569" stroke-width="4"/>
+                        <rect x="35" y="32" width="230" height="55" rx="10" fill="#bae6fd"/>
+                        <!-- Dua Kanak-kanak Menadah Tangan Berdoa -->
+                        <circle cx="105" cy="82" r="20" fill="#fed7aa"/>
+                        <rect x="88" y="54" width="34" height="12" rx="3" fill="#1e293b"/>
+                        <rect x="85" y="102" width="40" height="45" rx="8" fill="#2563eb"/>
+                        <!-- Tali Pinggang Keledar -->
+                        <line x1="88" y1="104" x2="122" y2="145" stroke="#1e293b" stroke-width="5"/>
+                        <!-- Tangan Menadah Doa -->
+                        <ellipse cx="97" cy="118" rx="7" ry="5" fill="#fed7aa" stroke="#9a3412" stroke-width="1.5"/>
+                        <ellipse cx="113" cy="118" rx="7" ry="5" fill="#fed7aa" stroke="#9a3412" stroke-width="1.5"/>
+                        <!-- Adik -->
+                        <circle cx="195" cy="90" r="17" fill="#fed7aa"/>
+                        <rect x="178" y="107" width="34" height="40" rx="8" fill="#10b981"/>
+                        <line x1="180" y1="109" x2="210" y2="145" stroke="#1e293b" stroke-width="5"/>
+                        <text x="115" y="55" font-size="13" font-weight="bold" fill="#0369a1">🤲 سُبْحَانَ الَّذِي...</text>
+                    </svg>`,
+                priority_bus: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#e0f2fe"/>
+                        <!-- Kerusi Bas -->
+                        <rect x="180" y="75" width="75" height="75" rx="10" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2.5"/>
+                        <rect x="235" y="45" width="20" height="90" rx="8" fill="#3b82f6" stroke="#1d4ed8" stroke-width="2.5"/>
+                        <!-- Warga Emas Bertongkat -->
+                        <circle cx="95" cy="58" r="18" fill="#fed7aa"/>
+                        <path d="M77 52 Q95 36 113 52" fill="#e2e8f0"/>
+                        <rect x="78" y="78" width="34" height="55" rx="10" fill="#a78bfa"/>
+                        <line x1="122" y1="88" x2="122" y2="152" stroke="#78350f" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M116 88 Q122 80 128 88" fill="none" stroke="#78350f" stroke-width="4"/>
+                        <!-- Simbol Hati & Keutamaan -->
+                        <text x="142" y="55" font-size="22">💛</text>
+                        <text x="175" y="166" font-size="11" font-weight="bold" fill="#1e3a8a">Kerusi Keutamaan</text>
+                    </svg>`,
+                discipline_car: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#fee2e2"/>
+                        <rect x="0" y="135" width="300" height="45" fill="#475569"/>
+                        <!-- Sisi Bas -->
+                        <rect x="30" y="30" width="240" height="110" rx="16" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+                        <rect x="65" y="48" width="75" height="48" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+                        <rect x="160" y="48" width="75" height="48" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+                        <!-- Tanda Amaran Bahaya -->
+                        <polygon points="150,15 172,52 128,52" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+                        <text x="147" y="46" font-size="20" font-weight="bold" fill="#ffffff">!</text>
+                        <circle cx="80" cy="142" r="18" fill="#1e293b"/>
+                        <circle cx="220" cy="142" r="18" fill="#1e293b"/>
+                    </svg>`,
+                cleanliness_bus: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#dcfce7"/>
+                        <!-- Beg Plastik Sampah & Tong Kitar Semula -->
+                        <rect x="180" y="55" width="65" height="85" rx="8" fill="#16a34a" stroke="#14532d" stroke-width="3"/>
+                        <rect x="172" y="45" width="81" height="14" rx="5" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/>
+                        <text x="197" y="105" font-size="24">♻️</text>
+                        <!-- Murid Memegang Plastik Sampah Kemas -->
+                        <circle cx="95" cy="62" r="20" fill="#fed7aa"/>
+                        <rect x="75" y="84" width="40" height="55" rx="10" fill="#0284c7"/>
+                        <path d="M120 98 L145 98 L150 132 L115 132 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="2"/>
+                        <text x="55" y="162" font-size="12" font-weight="bold" fill="#14532d">Jaga Kebersihan Kenderaan</text>
+                    </svg>`,
+                crowded_gate: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#e0f2fe"/>
+                        <!-- Titisan Hujan -->
+                        <line x1="50" y1="20" x2="42" y2="38" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="120" y1="15" x2="112" y2="33" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                        <line x1="210" y1="22" x2="202" y2="40" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+                        <!-- Garisan Kuning Beratur -->
+                        <rect x="25" y="142" width="250" height="10" rx="4" fill="#facc15"/>
+                        <!-- Barisan Teratur -->
+                        <circle cx="70" cy="80" r="15" fill="#fed7aa"/>
+                        <rect x="57" y="96" width="26" height="42" rx="6" fill="#ec4899"/>
+                        <circle cx="120" cy="80" r="15" fill="#fed7aa"/>
+                        <rect x="107" y="96" width="26" height="42" rx="6" fill="#3b82f6"/>
+                        <circle cx="170" cy="80" r="15" fill="#fed7aa"/>
+                        <rect x="157" y="96" width="26" height="42" rx="6" fill="#10b981"/>
+                        <text x="65" y="170" font-size="12" font-weight="bold" fill="#0369a1">Beratur Mengikut Giliran</text>
+                    </svg>`,
+                combined_adab: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#1e293b"/>
+                        <!-- Bintang & Bulan Malam -->
+                        <circle cx="255" cy="35" r="16" fill="#fef08a"/>
+                        <circle cx="60" cy="30" r="2.5" fill="#ffffff"/>
+                        <circle cx="140" cy="25" r="2.5" fill="#ffffff"/>
+                        <!-- Papan Tanda R&R -->
+                        <rect x="45" y="55" width="95" height="55" rx="8" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
+                        <text x="68" y="88" font-size="20" font-weight="bold" fill="#ffffff">R & R</text>
+                        <line x1="92" y1="110" x2="92" y2="155" stroke="#94a3b8" stroke-width="6"/>
+                        <!-- Kereta Berhenti Rehat -->
+                        <rect x="165" y="102" width="105" height="36" rx="12" fill="#38bdf8"/>
+                        <circle cx="188" cy="140" r="11" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>
+                        <circle cx="248" cy="140" r="11" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>
+                    </svg>`,
+                boarding_car: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#fef3c7"/>
+                        <!-- Kereta & Simbol Tali Pinggang -->
+                        <rect x="40" y="55" width="220" height="80" rx="18" fill="#60a5fa" stroke="#1d4ed8" stroke-width="3"/>
+                        <circle cx="115" cy="88" r="18" fill="#fed7aa"/>
+                        <rect x="95" y="106" width="40" height="28" rx="6" fill="#f97316"/>
+                        <!-- Ikon Semakan Silang & Tanda Soal -->
+                        <circle cx="215" cy="95" r="24" fill="#ffffff" stroke="#ef4444" stroke-width="3"/>
+                        <text x="207" y="104" font-size="26" font-weight="bold" fill="#ef4444">?</text>
+                        <text x="72" y="160" font-size="12" font-weight="bold" fill="#92400e">Nilaikan Amalan Adab Musafir</text>
+                    </svg>`,
+                master_challenge: `
+                    <svg viewBox="0 0 300 180" class="w-full h-auto">
+                        <rect width="300" height="180" rx="14" fill="#ede9fe"/>
+                        <!-- Piala / Lencana Cabaran Akhir -->
+                        <circle cx="150" cy="82" r="48" fill="#fde047" stroke="#eab308" stroke-width="4"/>
+                        <polygon points="150,48 160,72 186,74 166,91 172,116 150,102 128,116 134,91 114,74 140,72" fill="#f97316"/>
+                        <text x="70" y="158" font-size="13" font-weight="bold" fill="#5b21b6">CABARAN DETEKTIF MUSAFIR</text>
+                    </svg>`
+            };
+            return illustrations[scene] || illustrations.planning;
+        }
+
+        // ==========================================
+        // 5. FUNGSI KAWALAN KUIZ & INTERAKSI
+        // ==========================================
+        function shuffleArray(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startQuiz() {
+            playSound('click');
+            currentQuestionIndex = 0;
+            score = 0;
+            userHistory = [];
+            // Kekalkan susunan progresif soalan (soalan akhir adalah sintesis), tetapi acak kedudukan pilihan jawapan
+            shuffledQuestions = [...quizData];
+
+            document.getElementById('screen-start').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('screen-quiz').classList.remove('hidden');
+
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = shuffledQuestions[currentQuestionIndex];
+            selectedIndices = [];
+
+            // Tetapkan semula animasi pop pada kad soalan
+            const quizCard = document.getElementById('screen-quiz');
+            quizCard.classList.remove('animate-pop');
+            void quizCard.offsetWidth;
+            quizCard.classList.add('animate-pop');
+
+            // Kemas kini maklumat header soalan
+            document.getElementById('q-badge').textContent = `Soalan ${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+            document.getElementById('q-type-badge').textContent = q.typeLabel;
+            document.getElementById('live-score').textContent = score;
+            document.getElementById('case-num').textContent = String(currentQuestionIndex + 1).padStart(2, '0');
+
+            // Kemas kini bar kemajuan
+            const progressPercent = ((currentQuestionIndex + 1) / shuffledQuestions.length) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            // Papar ilustrasi, situasi dan soalan
+            document.getElementById('q-illustration').innerHTML = getIllustrationSVG(q.scene);
+            document.getElementById('q-situation').textContent = q.situation;
+            document.getElementById('q-question').textContent = q.question;
+
+            // Acak kedudukan pilihan jawapan supaya murid tidak menghafal kedudukan
+            currentOptions = shuffleArray(q.options);
+
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const letters = ['A', 'B', 'C', 'D'];
+            currentOptions.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `opt-btn-${idx}`;
+                btn.onclick = () => selectOption(idx);
+                btn.className = 'btn-option w-full text-left bg-white hover:bg-sky-50 border-slate-300 rounded-2xl p-4 flex items-start gap-3.5 shadow-sm cursor-pointer';
+
+                const indicator = q.type === 'multiple'
+                    ? `<span id="opt-ind-${idx}" class="w-7 h-7 rounded-lg border-2 border-sky-400 flex items-center justify-center font-bold text-sm text-sky-700 shrink-0 mt-0.5 bg-sky-50">☐</span>`
+                    : `<span id="opt-ind-${idx}" class="w-7 h-7 rounded-full border-2 border-sky-400 flex items-center justify-center font-display font-bold text-sm text-sky-700 shrink-0 mt-0.5 bg-sky-50">${letters[idx]}</span>`;
+
+                btn.innerHTML = `
+                    ${indicator}
+                    <span class="text-slate-800 font-semibold text-sm sm:text-base leading-snug">${opt.text}</span>
+                `;
+                optionsContainer.appendChild(btn);
+            });
+
+            // Tetapkan semula butang hantar & kotak maklum balas
+            const btnSubmit = document.getElementById('btn-submit');
+            btnSubmit.disabled = true;
+            document.getElementById('submit-area').classList.remove('hidden');
+            document.getElementById('feedback-box').classList.add('hidden');
+        }
+
+        function selectOption(index) {
+            playSound('click');
+            const q = shuffledQuestions[currentQuestionIndex];
+
+            if (q.type === 'multiple') {
+                // Benarkan pemilihan lebih daripada satu jawapan
+                const pos = selectedIndices.indexOf(index);
+                if (pos > -1) {
+                    selectedIndices.splice(pos, 1);
+                } else {
+                    selectedIndices.push(index);
+                }
+            } else {
+                // Pilihan tunggal atau penilaian pernyataan
+                selectedIndices = [index];
+            }
+
+            // Kemas kini visual butang yang dipilih
+            currentOptions.forEach((_, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                const ind = document.getElementById(`opt-ind-${idx}`);
+                const isSelected = selectedIndices.includes(idx);
+
+                if (isSelected) {
+                    btn.classList.add('selected');
+                    if (q.type === 'multiple') {
+                        ind.textContent = '☑';
+                        ind.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                    } else {
+                        ind.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+                    }
+                } else {
+                    btn.classList.remove('selected');
+                    if (q.type === 'multiple') {
+                        ind.textContent = '☐';
+                        ind.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                    } else {
+                        ind.classList.remove('bg-blue-600', 'text-white', 'border-blue-600');
+                    }
+                }
+            });
+
+            document.getElementById('btn-submit').disabled = selectedIndices.length === 0;
+        }
+
+        function submitAnswer() {
+            if (selectedIndices.length === 0) return;
+
+            const q = shuffledQuestions[currentQuestionIndex];
+
+            // Semak ketepatan jawapan
+            const correctIndices = currentOptions
+                .map((opt, idx) => opt.isCorrect ? idx : -1)
+                .filter(idx => idx !== -1);
+
+            const isFullyCorrect =
+                selectedIndices.length === correctIndices.length &&
+                selectedIndices.every(idx => correctIndices.includes(idx));
+
+            if (isFullyCorrect) {
+                score++;
+                playSound('correct');
+            } else {
+                playSound('wrong');
+            }
+
+            document.getElementById('live-score').textContent = score;
+
+            // Kunci semua butang pilihan & paparkan penunjuk betul/salah
+            currentOptions.forEach((opt, idx) => {
+                const btn = document.getElementById(`opt-btn-${idx}`);
+                btn.disabled = true;
+                btn.classList.remove('selected');
+
+                if (opt.isCorrect) {
+                    btn.classList.add('correct');
+                } else if (selectedIndices.includes(idx) && !opt.isCorrect) {
+                    btn.classList.add('wrong');
+                }
+            });
+
+            // Simpan rekod untuk semakan akhir
+            userHistory.push({
+                questionNumber: currentQuestionIndex + 1,
+                situation: q.situation,
+                question: q.question,
+                isCorrect: isFullyCorrect,
+                userChosenTexts: selectedIndices.map(i => currentOptions[i].text),
+                correctTexts: currentOptions.filter(o => o.isCorrect).map(o => o.text),
+                explanation: q.explanation,
+                adabCovered: q.adabCovered
+            });
+
+            // Sembunyikan butang hantar & paparkan kotak maklum balas KBAT
+            document.getElementById('submit-area').classList.add('hidden');
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-400', 'text-emerald-950', 'bg-rose-50', 'border-rose-400', 'text-rose-950');
+
+            if (isFullyCorrect) {
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-950');
+                document.getElementById('feedback-icon').textContent = '🌟';
+                document.getElementById('feedback-title').textContent = 'Tepat Sekali! Tindakan Musafir Bijaksana!';
+            } else {
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
+                document.getElementById('feedback-icon').textContent = '🧐';
+                document.getElementById('feedback-title').textContent = 'Kurang Tepat! Mari Teliti Semula Situasi Ini:';
+            }
+
+            document.getElementById('feedback-text').textContent = q.explanation;
+            document.getElementById('feedback-adab').textContent = q.adabCovered;
+
+            // Tukar teks butang pada soalan terakhir
+            const nextText = (currentQuestionIndex === shuffledQuestions.length - 1) ? 'Lihat Keputusan Misi' : 'Soalan Seterusnya';
+            document.getElementById('btn-next-text').textContent = nextText;
+        }
+
+        function nextQuestion() {
+            playSound('click');
+            currentQuestionIndex++;
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        // ==========================================
+        // 6. HALAMAN KEPUTUSAN & SEMAKAN JAWAPAN
+        // ==========================================
+        function showResults() {
+            playSound('finish');
+            document.getElementById('screen-quiz').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+            document.getElementById('review-container').classList.add('hidden');
+
+            const total = shuffledQuestions.length;
+            const percentage = Math.round((score / total) * 100);
+
+            document.getElementById('result-score').textContent = `${score} / ${total}`;
+            document.getElementById('result-percent').textContent = `${percentage}%`;
+
+            let rank = '';
+            let message = '';
+            let badgeColor = '';
+
+            if (percentage >= 80) {
+                rank = 'Detektif Musafir Hebat';
+                message = 'Luar biasa! Anda mempunyai pemikiran KBAT yang tajam dan mengamalkan kesemua 8 adab menaiki kenderaan dengan penuh hemah serta tanggungjawab.';
+                badgeColor = '#facc15';
+            } else if (percentage >= 50) {
+                rank = 'Detektif Musafir Bijak';
+                message = 'Syabas! Anda sudah menguasai kebanyakan adab menaiki kenderaan. Teliti semula beberapa situasi agar keputusan musafir anda sentiasa paling tepat.';
+                badgeColor = '#38bdf8';
+            } else {
+                rank = 'Detektif Musafir Perlu Berlatih';
+                message = 'Usaha yang baik! Jangan putus asa. Semak jawapan di bawah untuk memahami 8 adab menaiki kenderaan dan cuba cabaran ini sekali lagi!';
+                badgeColor = '#4ade80';
+            }
+
+            document.getElementById('result-rank').textContent = rank;
+            document.getElementById('result-message').textContent = message;
+
+            // Lencana SVG Dinamik
+            document.getElementById('result-badge-svg').innerHTML = `
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                    <polygon points="60,6 75,24 98,22 104,44 118,62 104,80 98,102 75,100 60,116 45,100 22,102 16,80 2,62 16,44 22,22 45,24" fill="${badgeColor}" stroke="#1e293b" stroke-width="3"/>
+                    <circle cx="60" cy="61" r="36" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                    <text x="60" y="72" text-anchor="middle" font-size="34">🏆</text>
+                </svg>
+            `;
+
+            buildReviewList();
+        }
+
+        function buildReviewList() {
+            const list = document.getElementById('review-list');
+            list.innerHTML = '';
+
+            userHistory.forEach((item) => {
+                const statusBadge = item.isCorrect
+                    ? `<span class="bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-lg text-xs font-extrabold">✅ TEPAT</span>`
+                    : `<span class="bg-rose-100 text-rose-800 border border-rose-300 px-2.5 py-0.5 rounded-lg text-xs font-extrabold">❌ KURANG TEPAT</span>`;
+
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-2xl border-2 ${item.isCorrect ? 'bg-emerald-50/50 border-emerald-200' : 'bg-rose-50/50 border-rose-200'}`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="font-display font-bold text-slate-800">Soalan ${item.questionNumber}</span>
+                        ${statusBadge}
+                    </div>
+                    <p class="text-sm text-slate-700 font-semibold mb-2">${item.question}</p>
+                    <div class="text-xs sm:text-sm space-y-1 bg-white p-3 rounded-xl border border-slate-200">
+                        <p><strong class="text-slate-600">Pilihan Anda:</strong> ${item.userChosenTexts.join(' | ')}</p>
+                        <p class="text-emerald-700"><strong>Tindakan Terbaik:</strong> ${item.correctTexts.join(' | ')}</p>
+                        <p class="text-sky-800 pt-1 border-t border-slate-100 mt-1"><strong>📌 ${item.adabCovered}:</strong> ${item.explanation}</p>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        function toggleReview() {
+            playSound('click');
+            const container = document.getElementById('review-container');
+            container.classList.toggle('hidden');
+            if (!container.classList.contains('hidden')) {
+                container.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
